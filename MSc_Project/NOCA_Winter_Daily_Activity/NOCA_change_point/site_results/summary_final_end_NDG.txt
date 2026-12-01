@@ -1,0 +1,21 @@
+
+Family: gaussian 
+Link function: identity 
+
+Formula:
+cpt.ss ~ s(Min_temp, k = 5) + s(Mean_lag3, k = 5) + s(ID, bs = "re")
+
+Parametric coefficients:
+            Estimate Std. Error t value Pr(>|t|)
+(Intercept)   -33.97      55.87  -0.608    0.547
+
+Approximate significance of smooth terms:
+               edf Ref.df       F p-value    
+s(Min_temp)  1.000  1.001   4.379  0.0431 *  
+s(Mean_lag3) 1.426  1.725   3.660  0.0857 .  
+s(ID)        1.995  2.000 248.472  <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+R-sq.(adj) =  0.924   Deviance explained = 93.2%
+-REML = 147.25  Scale est. = 51.195    n = 43
