@@ -486,6 +486,7 @@ kde_95 <- kde_all_data %>%
 shapiro.test(kde_50$Area_km2)  # Core
 shapiro.test(kde_95$Area_km2)  # Total
 # Both not normal, let's try to log the values before moving on to Kruskal-Wallis.
+
 kde_50 <- kde_50 %>% 
   mutate(log_area = log(Area)) %>% 
   mutate(log_area_km2 = log(Area_km2))
@@ -502,7 +503,7 @@ shapiro.test(kde_95$log_area_km2)
 levene_test(kde_50, log_area ~ Group)
 levene_test(kde_95, log_area ~ Group)
 
-# Doign a one way anova.
+# Doing a one way anova.
 kde_50$Group <- factor(kde_50$Group, levels = c("MBO","BDU","CON"))
 kde_95$Group <- factor(kde_95$Group, levels = c("MBO","BDU","CON"))
 anova_50 <- aov(log_area_km2 ~ Group, data = kde_50)

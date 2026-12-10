@@ -1,6 +1,10 @@
 
-## March 18, 2025
+## December 09, 2026
 ## Anne-Marie Cousineau
+
+## MBO = peri-urban habitat
+## BDU = suburban habitat
+## CON = urban habitat
 
 # =============================================================================================== #
 # DATA CLEANING FOR URBAN NORTHERN CARDINAL PROJECT                                               #
@@ -220,7 +224,7 @@ bird_id <- "627"  # Select the bird ID
 dates_to_keep <- as.Date(c("2024-11-10", "2024-11-08"))  # Dates that should NOT change.
 
 # Remove the selected dates from the dataset
-noca_2324 <- noca_2324 %>%
+noca_2425 <- noca_2425 %>%
   mutate(Site = case_when(
     ID == bird_id & !Date %in% dates_to_keep ~ 1,# Change to new site for all other dates
     TRUE ~ Site))

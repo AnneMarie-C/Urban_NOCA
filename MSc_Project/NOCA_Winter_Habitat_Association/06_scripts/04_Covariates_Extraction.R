@@ -78,12 +78,14 @@ canopy.ras.1 <- rast("01_downloaded_data/raster_canopee_2950_zone1.tif")
 canopy.ras.2 <- rast("01_downloaded_data/raster_canopee_2950_zone2.tif")
 
 canopy.ras <- merge(canopy.ras.1, canopy.ras.2)
+canopy.ras.terra <- canopy.ras                       # keep the terra version as a backup
 canopy.ras <- raster(canopy.ras)
+raster::crs(canopy.ras) <- "EPSG:2950" # there is a warning but it is harmless.
 
 # Second, loading the population data from cancensus package.
 # To use the data from CanCensus you need a personal API key. Enter it here after creating an
 # account.
-options(cancensus.api_key='CensusMapper_6206ab5a091356ca39a9dc940abfc253')
+options(cancensus.api_key='CensusMapper_3898bdcf03eda91801ad3938d92d99d2')
 
 # PR = 24 for quebec province (diff numbers for diff provinces)
 # DA is smallest census level <- I'll use this one.
