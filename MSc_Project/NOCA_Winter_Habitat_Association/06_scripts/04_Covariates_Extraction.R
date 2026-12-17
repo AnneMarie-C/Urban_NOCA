@@ -80,6 +80,12 @@ canopy.ras.2 <- rast("01_downloaded_data/raster_canopee_2950_zone2.tif")
 canopy.ras <- merge(canopy.ras.1, canopy.ras.2)
 canopy.ras <- raster(canopy.ras)
 
+# Restore the verified coordinate-system definition after conversion.
+correct_crs <- sf::st_crs(2950)
+stopifnot(!is.na(correct_crs))
+raster::crs(canopy.ras) <- correct_crs$wkt
+stopifnot(sf::st_crs(raster::crs(canopy.ras)) == correct_crs)
+
 # Second, loading the population data from cancensus package.
 # To use the data from CanCensus you need a personal API key. Enter it here after creating an
 # account.

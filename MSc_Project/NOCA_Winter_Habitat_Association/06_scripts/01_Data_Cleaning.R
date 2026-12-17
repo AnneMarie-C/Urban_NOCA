@@ -1,5 +1,5 @@
 
-## March 18, 2025
+## December 17, 2026
 ## Anne-Marie Cousineau
 
 # =============================================================================================== #
@@ -209,6 +209,10 @@ noca_2425 <- noca_2425 %>%
   filter(Lon != -73.93052)%>% 
   filter(Lon != -73.02889)
 
+# A typo was found for NOCA 627 on 07-01-2025, Lat should be adjusted to 45.42892.
+noca_2425 <- noca_2425 %>%
+  mutate(Lat = if_else(ID == "627" & Date == as.Date("2025-01-07"), 45.42892, Lat))
+
 # After discussion with Kyle & Barbara, we decided that the birds with points in both MBO and BDU
 # will have the points assigned to both locations independently of the release site.
 # All BDU points will be assigned to MBO site 1.
@@ -220,7 +224,7 @@ bird_id <- "627"  # Select the bird ID
 dates_to_keep <- as.Date(c("2024-11-10", "2024-11-08"))  # Dates that should NOT change.
 
 # Remove the selected dates from the dataset
-noca_2324 <- noca_2324 %>%
+noca_2425 <- noca_2425 %>%
   mutate(Site = case_when(
     ID == bird_id & !Date %in% dates_to_keep ~ 1,# Change to new site for all other dates
     TRUE ~ Site))
