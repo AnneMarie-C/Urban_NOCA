@@ -1,4 +1,4 @@
-# Master's Research Project - Winter Survival and Urban Green Space use of the Northern Cardinal
+# Master's Research Project - Winter Survival and Urban Green Space use of the Northern Cardinal (Cardinalis cardinalis)
 
 Analysis code for both chapters of an MSc thesis on winter survival and urban green space use by the Northern Cardinal (*Cardinalis cardinalis*) in Montreal, Quebec, Canada.
 
