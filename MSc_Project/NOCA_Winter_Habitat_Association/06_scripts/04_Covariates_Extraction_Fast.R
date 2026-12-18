@@ -799,12 +799,4 @@ write.csv(noca.ran2324.df, "03_processed_data/fast_covariates/noca_ran_df_mea_sd
 write.csv(noca.obs2425.df, "03_processed_data/fast_covariates/noca_obs_df_mea_sd_2425.csv")
 write.csv(noca.ran2425.df, "03_processed_data/fast_covariates/noca_ran_df_mea_sd_2425.csv")
 
-
-## =============================================================================================== #
-# 16. INVESTIGATING SITE DIFFERENCES WITH POPULATION DENSITY                                       #
-# ================================================================================================ #
-
-# The optional site-summary exploration in original section 16 is separate from
-# producing covariate tables. Run that section in the original script if needed.
-
 noca_stage("Covariate tables complete")
