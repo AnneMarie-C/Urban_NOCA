@@ -1,4 +1,3 @@
-
 # =============================================================================================== #
 # File:         01_Data_Cleaning.R
 # Project:      Northern Cardinal winter ecology
@@ -25,6 +24,18 @@
 #   - CON = Concordia University - Loyola Campus (Urban Site)
 #
 # =============================================================================================== #
+# TABLE OF CONTENTS                                                                               #
+# =============================================================================================== #
+#
+# 1. Data collected during winter 2022-2023.
+# 2. Data collected during winter 2023-2024.
+# 3. Data collected during winter 2024-2025.
+# 4. Adjusting every GPS location to take into account angle and distance.
+#       4.1. Assign distances for the gains registered through hand-held receiver.
+#       4.2. Run function on all data to generate new lat and lon.
+#       4.3. Save new files as CSV for use in subsequent scripts.
+#
+# =============================================================================================== #
 # DATA CLEANING FOR URBAN NORTHERN CARDINAL PROJECT                                               #
 # =============================================================================================== #
 #
@@ -34,7 +45,7 @@ library(dplyr)
 library(geosphere)
 #
 # =============================================================================================== #
-# DATA COLLECTED DURING WINTER 2022 & 2023 ONLY AT MBO                                            #
+# 1. DATA COLLECTED DURING WINTER 2022 & 2023 ONLY AT MBO                                         #
 # =============================================================================================== #
 # Load the raw data file.
 noca_2223 <- read.csv("00_raw_data/noca_2022-2023_raw.csv")
@@ -89,7 +100,7 @@ noca_2223 <- noca_2223 %>%
 #
 #
 # =============================================================================================== #
-# DATA COLLECTED DURING WINTER 2023 & 2024 AT MBO, BDU AND CON                                    #
+# 2. DATA COLLECTED DURING WINTER 2023 & 2024 AT MBO, BDU AND CON                                 #
 # =============================================================================================== #
 # Load the raw data file.
 noca_2324 <- read.csv("00_raw_data/noca_2023-2024_raw.csv")
@@ -173,7 +184,7 @@ noca_2324 <- noca_2324 %>%
     TRUE ~ Site))
 #
 # =============================================================================================== #
-# DATA COLLECTED DURING WINTER 2024 & 2025 AT MBO, BDU AND CON                                    #
+# 3. DATA COLLECTED DURING WINTER 2024 & 2025 AT MBO, BDU AND CON                                 #
 # =============================================================================================== #
 # Load the raw data file.
 noca_2425 <- read.csv("00_raw_data/noca_2024-2025_raw.csv")
@@ -257,7 +268,7 @@ noca_2425 <- noca_2425 %>%
     TRUE ~ Site))
 #
 # =============================================================================================== #
-# ADJUSTING EVERY GPS LOCATION TO TAKE IN ACCOUNT ANGLE AND DISTANCE                              #
+# 4. ADJUSTING EVERY GPS LOCATION TO TAKE IN ACCOUNT ANGLE AND DISTANCE                           #
 # =============================================================================================== #
 # Assigning new names for the most recently cleaned versions.
 noca_2223_cleaned <- noca_2223
@@ -269,7 +280,8 @@ noca_2425_cleaned <- noca_2425
 # potentially because in the suburban and urban setting, most of the data was recorded on the side
 # of the street.
 #
-# Assign distances for the gains. After investigating in QGIS, here are the assigned distances.
+## --- 4.1. Assign distances for the gains --- ##
+# After investigating in QGIS, here are the assigned distances.
 # Gain of 10 is about 10 meters away.
 # Gain of 20 is about 15 meters away.
 # Gain of 30 is about 25 meters away.
@@ -284,6 +296,7 @@ noca_2223_cleaned <- noca_2223_cleaned %>%
     TRUE ~ 0
   ))
 #
+## --- 4.2. Run function on all data to generate new lat and lon. --- ##
 # Apply destPoint() row-wise to generate the new lat lon according to Angle and Distance_new.
 noca_2223_cleaned <- noca_2223_cleaned %>%
   rowwise() %>%
@@ -299,7 +312,7 @@ noca_2223_cleaned <- noca_2223_cleaned %>%
     new_lat = new_coords[[2]]
   ) %>%
   ungroup() %>%
-  select(-new_coords)  # Optional: remove list column if no longer needed.
+  dplyr::select(-new_coords)  # Optional: remove list column if no longer needed.
 #
 # Plot to verify that it ran properly.
 ggplot(noca_2223_cleaned) +
@@ -338,7 +351,7 @@ noca_2324_cleaned <- noca_2324_cleaned %>%
     new_lat = new_coords[[2]]
   ) %>%
   ungroup() %>%
-  select(-new_coords)  # Optional: remove list column if no longer needed
+  dplyr::select(-new_coords)  # Optional: remove list column if no longer needed
 #
 # Plot to verify that it ran properly.
 noca_2324_cleaned_plot <- noca_2324_cleaned %>% 
@@ -380,7 +393,7 @@ noca_2425_cleaned <- noca_2425_cleaned %>%
     new_lat = new_coords[[2]]
   ) %>%
   ungroup() %>%
-  select(-new_coords)  # Optional: remove list column if no longer needed
+  dplyr::select(-new_coords)  # Optional: remove list column if no longer needed
 #
 # Plot to verify that it ran properly.
 noca_2425_cleaned_plot <- noca_2425_cleaned %>% 
@@ -397,9 +410,7 @@ ggplot(noca_2425_cleaned_plot) +
        x = "Longitude", y = "Latitude") +
   theme_minimal()
 #
-# =============================================================================================== #
-# SAVING CLEANED DATA AS CSV FILES FOR USE IN SCRIPT 02_Kernel_Density_Estimation.R               #
-# =============================================================================================== #
+## --- 4.3. Save new files as CSV for use in subsequent scripts. --- ##
 #
 # Writing the csv files in the folder "data-processed".
 write.csv(noca_2223_cleaned,"02_cleaned_data/noca_2223_cleaned.csv", row.names = FALSE)

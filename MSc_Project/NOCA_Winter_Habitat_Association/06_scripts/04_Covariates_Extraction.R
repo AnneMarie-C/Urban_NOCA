@@ -1,45 +1,73 @@
 # =============================================================================================== #
+# File:         04_Covariates_Extraction.R
+# Project:      Northern Cardinal winter ecology
+# Paper:        Cousineau et al., 2026, Ornithology
+#               DOI:
+# Repository:   https://github.com/AnneMarie-C/Urban_NOCA
+# Archive:      Zenodo DOI:
+#
+# Maintainer:   Anne-Marie Cousineau <anne-marie.cousineau@mail.mcgill.ca>
+#               ORCID: 0009-0007-8596-2637
+# Created:      2026
+# License:
+#
+# Purpose:
+#   - Extract a various set of data from raster files through buffers (25-50-100-200 meters)
+#     around each NOCA locations, for both true observations and randomly generated points.
+#
+# AI / Code Assistance Disclosure:
+#   - AI was used to help detect bugs or errors in data handling.
+#   - All statistical specifications and outputs were verified by the authors and maintainer.
+#
+# Reproducibility Notes:
+#   - MBO = McGill Bird Observatory (Peri-Urban Site)
+#   - BDU = Baie d'Urfé Municipality (Suburban Site)
+#   - CON = Concordia University - Loyola Campus (Urban Site)
+#   - To access the data from Cancensus, a free API key is required, you can request one on the
+#     repository website.
+#   - The raster files were obtained through OpenForest, also free of access.
+#   - This code was adapted from a script by Vanessa Poirier, MSc candidate, McGill University &
+#     Barbara Frei, ECCC (barbara.frei@ec.gc.ca)
+#
+# =============================================================================================== #
+# TABLE OF CONTENTS                                                                               #
+# =============================================================================================== #
+#
+# 1. Loading files for true and random observations, along with rasters and description dataframe.
+#       1.1. Loading and prepping the data from OpenForest and Cancensus.
+#       1.2. Load true and random observations of cardinals.
+#       1.3. Cardinal data prep ahead of extraction.
+# 2. Extracting tree height covariates for the 2023-2024 data.
+# 3. Extracting covariates for population data for 2023-2024 data.
+# 4. Data preparation for 2022-2023.
+#       4.1. Load true observations and random points.
+#       4.2. Data preparation.
+# 5. Extracting tree height covariates for the 2022-2023 data.
+# 6. Extracting covariates for population data for 2022-2023 data.
+# 7. Data preparation for 2022-2023.
+#       7.1. Load true observations and random points.
+#       7.2. Data preparation.
+# 8. Extracting tree height covariates for the 2022-2023 data.
+# 9. Extracting covariates for population data for 2022-2023 data.
+# 10. Extracting road lengths covariates for the 2022-2023 data.
+#       10.1. True NOCA observations.
+#       10.2. Random NOCA observations.
+# 11. Extracting road lengths covariates for the 2023-2024 data.
+#       11.1. True NOCA observations.
+#       11.2. Random NOCA observations.
+# 12. Extracting road lengths covariates for the 2024-2025 data.
+#       12.1. True NOCA observations.
+#       12.2. Random NOCA observations.
+# 13. Extracting distance to closest feeder for the 2022-2023 data.
+# 14. Extracting distance to closest feeder for the 2023-2024 data.
+# 15. Extracting distance to closest feeder for the 2024-2025 data.
+# 16. Investigating site differences with population density data from Cancensus.
+#
+# =============================================================================================== #
 # USED VS AVAILABLE HABITAT ANALYSIS FOR NORTHERN CARDINALS                                       #
 # =============================================================================================== #
 # Code adapted from Vanessa Poirier, MSc candidate, McGill University &
 # Barbara Frei, ECCC (barbara.frei@ec.gc.ca)
-
-# Last updated on March 20th 2025.
-
-## --- TABLE OF CONTENT --- ##
-
-# 1. LOADING FILES FOR TRUE AND RANDOM OBSERVATIONS, ALONG WITH RASTERS AND DESCRIPTION DATAFRAME
-
-# 2. EXTRACTING TREE HEIGHT COVARIATES FOR THE YEAR 2023-2024
-
-# 3. EXTRACTING COVARIATES FOR POPULATION DATA FOR 2023-2024
-
-# 4. DATA PREPARATION FOR THE YEAR 2022-2023
-
-# 5. EXTRACTING COVARIATES FOR TREE HEIGHT DATA FOR 2022-2023
-
-# 6. EXTRACTING COVARIATES FOR POPULATION DATA FOR 2022-2023
-
-# 7. DATA PREPARATION FOR THE YEAR 2024-2025
-
-# 8. EXTRACTING COVARIATES FOR TREE HEIGHT DATA FOR 2024-2025
-
-# 9. EXTRACTING COVARIATES FOR POPULATION DATA FOR 2024-2025
-
-# 10. EXTRACTING ROADS LENGTHS COVARIATES FOR THE YEAR 2022-2023
-
-# 11. EXTRACTING ROADS LENGTHS COVARIATES FOR THE YEAR 2023-2024
-
-# 12. EXTRACTING ROADS LENGTHS COVARIATES FOR THE YEAR 2024-2025
-
-# 13. EXTRACTING DISTANCE TO CLOSEST FEEDER FOR THE YEAR 2022-2023
-
-# 14. EXTRACTING DISTANCE TO CLOSEST FEEDER FOR THE YEAR 2023-2024
-
-# 15.  EXTRACTING DISTANCE TO CLOSEST FEEDER FOR THE YEAR 2024-2025
-
-# 16. INVESTIGATING SITE DIFFERENCES WITH POPULATION DENSITY
-
 
 ## --- Packages Used --- ##
 
@@ -71,7 +99,7 @@ rasterOptions(progress = "text")
 # 1. LOADING FILES FOR TRUE AND RANDOM OBSERVATIONS, ALONG WITH RASTERS AND DESCRIPTION DATAFRAME #
 # =============================================================================================== #
 
-## --- 1.1. RASTERS --- ##
+## --- 1.1. Loading and prepping the data from OpenForest and Cancensus --- ##
 
 # First, loading the raster file for the canopy height extracted from OpenForest.
 canopy.ras.1 <- rast("01_downloaded_data/raster_canopee_2950_zone1.tif")
@@ -89,7 +117,7 @@ stopifnot(sf::st_crs(raster::crs(canopy.ras)) == correct_crs)
 # Second, loading the population data from cancensus package.
 # To use the data from CanCensus you need a personal API key. Enter it here after creating an
 # account.
-options(cancensus.api_key='CensusMapper_6206ab5a091356ca39a9dc940abfc253')
+options(cancensus.api_key='CensusMapper_678e2f0e6f1396f1c6df583db3ea06a5')
 
 # PR = 24 for quebec province (diff numbers for diff provinces)
 # DA is smallest census level <- I'll use this one.
@@ -159,7 +187,7 @@ app_over_5_raster <- raster_results$app_over_5
 # Load road polygons
 roads <- st_read("01_downloaded_data/streets_22/VOI_VOIRIE_S_V22.shp")
 
-## --- 1.2. NOCA POINTS & RANDOM POINTS --- ##
+## --- 1.2. Load true and random observations of cardinals --- ##
 
 # Loading the csv file for the true observations, filtered in the project noca_2324_random_points_creation.R.
 noca.obs2324.df <- read.csv("02_cleaned_data/noca_2324_cleaned.csv")
@@ -167,7 +195,7 @@ noca.obs2324.df <- read.csv("02_cleaned_data/noca_2324_cleaned.csv")
 # Loading the csv file for the randomly generated points with a 1:1 ratio from noca_2324_random_points_creation.R.
 noca.ran2324.df <- read.csv("03_processed_data/noca_2324_ran_points.csv")
 
-## --- 1.3. DATA PREPARATION --- ##
+## --- 1.3. Cardinal data prep ahead of extraction --- ##
 
 # Filter the true points dataframe to only contain the randlat, randlon and ID.
 noca.obs2324.df <- noca.obs2324.df %>% 
@@ -197,7 +225,7 @@ noca.ran2324.df <- noca.ran2324.df %>%
   mutate(Winter = 2)
 
 ## =============================================================================================== #
-# 2.  EXTRACTING TREE HEIGHT COVARIATES FOR THE YEAR 2023-2024                                     #
+# 2.  EXTRACTING TREE HEIGHT COVARIATES FOR THE 2023-2024 DATA                                     #
 # ================================================================================================ #
 
 noca.obs2324.sf <- st_as_sf(noca.obs2324.df, coords = c("Lon", "Lat"), crs = 4326)
@@ -242,7 +270,7 @@ ran_sd_values <- map_dfc(buffers, ~ {
 noca.ran2324.df <- bind_cols(noca.ran2324.df, ran_mean_values, ran_sd_values)
 
 # =============================================================================================== #
-# 3. EXTRACTING COVARIATES FOR POPULATION DATA FOR 2023-2024                                      #
+# 3. EXTRACTING COVARIATES FOR POPULATION DATA FOR 2023-2024 DATA                                 #
 # =============================================================================================== #
 
 # Population data covariates extraction.
@@ -293,7 +321,7 @@ write.csv(noca.ran2324.df, "03_processed_data/noca_ran_df_mea_sd_2324.csv")
 # 4. DATA PREPARATION FOR THE YEAR 2022-2023                                                       #
 # ================================================================================================ #
 
-## --- 4.2. NOCA POINTS & RANDOM POINTS --- ##
+## --- 4.1. NOCA POINTS & RANDOM POINTS --- ##
 
 # Loading the csv file for the true observations, filtered in the project noca_2324_random_points_creation.R.
 noca.obs2223.df <- read.csv("02_cleaned_data/noca_2223_cleaned.csv")
@@ -301,7 +329,7 @@ noca.obs2223.df <- read.csv("02_cleaned_data/noca_2223_cleaned.csv")
 # Loading the csv file for the randomly generated points with a 1:1 ratio from noca_2324_random_points_creation.R.
 noca.ran2223.df <- read.csv("03_processed_data/noca_2223_ran_points.csv")
 
-## --- 4.3. DATA PREPARATION --- ##
+## --- 4.2. DATA PREPARATION --- ##
 
 # Filter the true points dataframe to only contain the lat, lon and ID.
 noca.obs2223.df <- noca.obs2223.df %>% 
