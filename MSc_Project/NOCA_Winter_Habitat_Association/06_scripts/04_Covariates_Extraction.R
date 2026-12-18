@@ -117,7 +117,7 @@ stopifnot(sf::st_crs(raster::crs(canopy.ras)) == correct_crs)
 # Second, loading the population data from cancensus package.
 # To use the data from CanCensus you need a personal API key. Enter it here after creating an
 # account.
-options(cancensus.api_key='CensusMapper_678e2f0e6f1396f1c6df583db3ea06a5')
+options(cancensus.api_key='CensusMapper_00000000000000000000000000000000')
 
 # PR = 24 for quebec province (diff numbers for diff provinces)
 # DA is smallest census level <- I'll use this one.
