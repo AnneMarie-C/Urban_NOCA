@@ -936,694 +936,253 @@ hoslem.test(rsf_data_CON$Used, fitted(noca_CON_full_25), g = 10) # p-value < 0.0
 # 4. CREATING PREDICTION PLOTS FOR EACH MODEL AT EACH LOCATION                                    #
 # =============================================================================================== #
 
-## --- 4.1. Creating prediction plots for MBO --- ##
+library(lme4)
+library(ggplot2)
+library(grid)
+library(ragg)
 
-# Creating databases to predict from for each variable.
-# Starting with the model for MBO: noca_MBO_full_50 with the data from
-# noca_MBO_scaled.df
+stopifnot(packageVersion("lme4") == "1.1.38")
 
-pred.df.mbo <- data.frame(     
-  Mean_Veg_Height_50_m = rep(0, 500), 
-  Sd_Veg_Height_50_m = 0,
-  mean_Pop_Dens_50_m = 0,
-  Road_Length_50_m = 0,
-  Dist_to_Nearest_Feeder_m = 0,
-  Site = sample(noca_MBO_scaled.df$Site,500),
-  ID = sample(noca_MBO_scaled.df$ID,500))
-
-# We use 2.33 because it represents the 99% quantile on scaled variables. This is to deal with
-# outliers, anything above or below 2.33 will be ignored.
-
-# cut_min <- function(x){ifelse(min(x) < -2.33, -2.33, min(x))}
-# cut_max <- function(x){ifelse(max(x) > 2.33, 2.33, max(x))}
-# Barbara suggested not doing using this for now.
-
-# The uPredictions is what is used on the x axis for plotting (non-logged, non-scaled values).
-
-Mean_Veg_pred.df.MBO <- pred.df.mbo %>% mutate(
-  Mean_Veg_Height_50_m = seq(min(noca_MBO_scaled.df$Mean_Veg_Height_50_m), max(noca_MBO_scaled.df$Mean_Veg_Height_50_m), length.out=500),
-  uPredictions = (Mean_Veg_Height_50_m * sd(rsf_data_MBO$Mean_Veg_Height_50_m) + mean(rsf_data_MBO$Mean_Veg_Height_50_m)))
-
-Sd_Veg_Height_pred.df.MBO <- pred.df.mbo %>% mutate(
-  Sd_Veg_Height_50_m = seq(min(noca_MBO_scaled.df$Sd_Veg_Height_50_m), max(noca_MBO_scaled.df$Sd_Veg_Height_50_m), length.out=500),
-  uPredictions = (Sd_Veg_Height_50_m * sd(rsf_data_MBO$Sd_Veg_Height_50_m) + mean(rsf_data_MBO$Sd_Veg_Height_50_m)))
-
-mean_Pop_Dens_pred.df.MBO <- pred.df.mbo %>% mutate(
- mean_Pop_Dens_50_m = seq(min(noca_MBO_scaled.df$mean_Pop_Dens_50_m), max(noca_MBO_scaled.df$mean_Pop_Dens_50_m), length.out=500),
- uPredictions = (mean_Pop_Dens_50_m * sd(rsf_data_MBO$mean_Pop_Dens_50_m) + mean(rsf_data_MBO$mean_Pop_Dens_50_m)))
-
-Road_Length_pred.df.MBO <- pred.df.mbo %>% mutate(
-  Road_Length_50_m = seq(min(noca_MBO_scaled.df$Road_Length_50_m), max(noca_MBO_scaled.df$Road_Length_50_m), length.out=500),
-  uPredictions = (Road_Length_50_m * sd(rsf_data_MBO$Road_Length_50_m) + mean(rsf_data_MBO$Road_Length_50_m)))
-
-Feeders_pred.df.MBO <- pred.df.mbo %>% mutate(
-  Dist_to_Nearest_Feeder_m = seq(min(noca_MBO_scaled.df$Dist_to_Nearest_Feeder_m), max(noca_MBO_scaled.df$Dist_to_Nearest_Feeder_m), length.out=500),
-  uPredictions = (Dist_to_Nearest_Feeder_m * sd(rsf_data_MBO$Dist_to_Nearest_Feeder_m) + mean(rsf_data_MBO$Dist_to_Nearest_Feeder_m)))
-
-
-# Creating the prediction for Type (1 = Used, 0 = Random).
-# We're adding se.fit to get the standard errors and create confidence intervals on the graphs
-# later on.
-
-Mean_Veg_pred2.df.MBO <-  predict(noca_MBO_full_50, newdata = Mean_Veg_pred.df.MBO, type="response", re.form = NA, se.fit = TRUE)
-
-Sd_Veg_Height_pred2.df.MBO <-  predict(noca_MBO_full_50, newdata = Sd_Veg_Height_pred.df.MBO, type="response", re.form = NA, se.fit = TRUE)
-
-mean_Pop_Dens_pred2.df.MBO <-  predict(noca_MBO_full_50, newdata = mean_Pop_Dens_pred.df.MBO, type="response", re.form = NA, se.fit = TRUE)
-
-Road_Length_pred2.df.MBO <-  predict(noca_MBO_full_50, newdata = Road_Length_pred.df.MBO, type="response", re.form = NA, se.fit = TRUE)
-
-Feeders_pred2.df.MBO <-  predict(noca_MBO_full_50, newdata = Feeders_pred.df.MBO, type="response", re.form = NA, se.fit = TRUE)
-
-# Adding in both the prediction (fit) and the SE.
-
-Mean_Veg_pred.df.MBO$Presence <- Mean_Veg_pred2.df.MBO$fit
-Sd_Veg_Height_pred.df.MBO$Presence <- Sd_Veg_Height_pred2.df.MBO$fit
-mean_Pop_Dens_pred.df.MBO$Presence <- mean_Pop_Dens_pred2.df.MBO$fit
-Road_Length_pred.df.MBO$Presence <- Road_Length_pred2.df.MBO$fit
-Feeders_pred.df.MBO$Presence <- Feeders_pred2.df.MBO$fit
-
-Mean_Veg_pred.df.MBO$SE <- Mean_Veg_pred2.df.MBO$se.fit
-Sd_Veg_Height_pred.df.MBO$SE <- Sd_Veg_Height_pred2.df.MBO$se.fit
-mean_Pop_Dens_pred.df.MBO$SE <- mean_Pop_Dens_pred2.df.MBO$se.fit
-Road_Length_pred.df.MBO$SE <- Road_Length_pred2.df.MBO$se.fit
-Feeders_pred.df.MBO$SE <- Feeders_pred2.df.MBO$se.fit
-
-# Using the SE to calculate the 95% CI from the geom_ribbon of the ggplot.
-Mean_Veg_pred.df.MBO <- Mean_Veg_pred.df.MBO%>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-Sd_Veg_Height_pred.df.MBO <- Sd_Veg_Height_pred.df.MBO%>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-mean_Pop_Dens_pred.df.MBO <- mean_Pop_Dens_pred.df.MBO%>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-Road_Length_pred.df.MBO <- Road_Length_pred.df.MBO%>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-Feeders_pred.df.MBO <- Feeders_pred.df.MBO%>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-# Using the SE to calculate the 67% CI from the geom_ribbon of the ggplpot.
-# Tried this after Kyle suggested it since the 95% ICs are very large.
-Mean_Veg_pred.df.MBO <- Mean_Veg_pred.df.MBO %>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-Sd_Veg_Height_pred.df.MBO <- Sd_Veg_Height_pred.df.MBO %>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-mean_Pop_Dens_pred.df.MBO <- mean_Pop_Dens_pred.df.MBO %>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-Road_Length_pred.df.MBO <- Road_Length_pred.df.MBO %>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-Feeders_pred.df.MBO <- Feeders_pred.df.MBO %>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-# Plotting parameter effects of the full model at 50 meters for MBO.
-summod<- summary(noca_MBO_full_50)
-
-signifVariables <- rownames(summod$coefficients)[summod$coefficients[,4]<0.05]
-
-dataList <- list(Mean_Veg_pred.df.MBO,  Sd_Veg_Height_pred.df.MBO, Feeders_pred.df.MBO) # only signif variables
-
-Variables <- c("Mean Vegetation Height", "Sd Vegetation Height", "Distance to Nearest Feeder")
-
-axisLabels <- c("Mean Vegetation Height (m)", "Standard Deviation of Vegetation Height", "Distance to Nearest Feeder (m)")
-
-plotList <- list()
-
-for(i in 1:length(dataList)){
-  significant <- any(grepl(Variables[i], signifVariables))
-  dat <- dataList[[i]]
-  plotList[[i]] <- ggplot(data=dat, aes(x=uPredictions,y=Presence)) +
-    geom_ribbon(data=dat, aes(x=uPredictions, ymin = LCL67, ymax = UCL67), 
-                color = NA, fill = ifelse(significant, "#44AA99", "#44AA99"), alpha = 0.3) + 
-    geom_line(colour = "white", size = 1.5)  + 
-    scale_x_continuous(axisLabels[i]) +
-    # scale_y_continuous(limits=c(0,1)) +
-    theme(axis.title.x = element_text(size = 8), 
-          axis.title.y = element_text(size = 8),
-          axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-          axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-          panel.grid.major = element_blank(),
-          panel.grid.minor = element_blank(),
-          panel.border = element_blank(),
-          panel.background = element_blank())
+# Create one panel, holding other predictors at their site means.
+make_panel <- function(model, raw_data, scaled_data, variable,
+                       x_title, panel_letter, line_colour, band_colour) {
+  
+  predictors <- names(fixef(model))[-1]
+  
+  new_data <- scaled_data[rep(1, 500), predictors, drop = FALSE]
+  
+  for (name in predictors) {
+    new_data[[name]] <- 0
+  }
+  
+  new_data[[variable]] <- seq(
+    min(scaled_data[[variable]]),
+    max(scaled_data[[variable]]),
+    length.out = 500
+  )
+  
+  # Both predictions and SEs are already on the probability scale.
+  prediction <- predict(
+    model,
+    newdata = new_data,
+    type = "response",
+    re.form = NA,
+    se.fit = TRUE
+  )
+  
+  # Restore the original units for the x-axis.
+  x_values <- new_data[[variable]] * sd(raw_data[[variable]]) +
+    mean(raw_data[[variable]])
+  
+  # A central 67% interval uses this multiplier.
+  z <- qnorm((1 + 0.67) / 2)
+  
+  plot_data <- data.frame(
+    x = x_values,
+    probability = as.numeric(prediction$fit),
+    lower = as.numeric(prediction$fit - z * prediction$se.fit),
+    upper = as.numeric(prediction$fit + z * prediction$se.fit)
+  )
+  
+  points <- data.frame(
+    x = raw_data[[variable]],
+    Used = raw_data$Used
+  )
+  
+  ggplot(plot_data, aes(x = x, y = probability)) +
+    geom_point(
+      data = points,
+      aes(x = x, y = Used),
+      inherit.aes = FALSE,
+      colour = "#636363",
+      alpha = 0.50,
+      size = 0.76
+    ) +
+    geom_ribbon(
+      aes(ymin = lower, ymax = upper),
+      fill = band_colour,
+      alpha = 1
+    ) +
+    geom_line(colour = line_colour, linewidth = 0.90) +
+    scale_x_continuous(
+      breaks = scales::breaks_pretty(n = 4),
+      expand = expansion(mult = 0.025)
+    ) +
+    scale_y_continuous(
+      breaks = c(0, 1),
+      labels = c("0", "1"),
+      expand = expansion(mult = 0)
+    ) +
+    coord_cartesian(
+      xlim = c(0, max(points$x)),
+      ylim = c(-0.035, 1.035)
+    ) +
+    labs(
+      title = paste0(panel_letter, ")"),
+      x = x_title,
+      y = "Probability of habitat use"
+    ) +
+    theme_classic(base_size = 10, base_family = "Arial") +
+    theme(
+      plot.title = element_text(
+        size = 10.5, face = "plain", margin = margin(b = 5)
+      ),
+      axis.title.x = element_text(size = 9, margin = margin(t = 7)),
+      axis.title.y = element_text(size = 10, margin = margin(r = 5)),
+      axis.text = element_text(size = 8.5, colour = "#363636"),
+      axis.line = element_line(linewidth = 0.4),
+      axis.ticks = element_line(linewidth = 0.35),
+      plot.margin = margin(t = 4, r = 11, b = 13, l = 8)
+    )
 }
 
-plot_grid(plotlist=plotList, ncol=3, labels=c("A)", "B)", "C)"))
-
-
-### with observed points
-library(ggpubr)
-
-# Create 1 big dataframe using all the observation tables.
-obs <- bind_rows(obs.2223, obs.2324, obs.2425)
-random <- bind_rows(random.2223, random.2324, random.2425)
-
-mean_veg_plot_mbo <- ggplot(data= Mean_Veg_pred.df.MBO, aes(x=uPredictions,y=Presence)) +
-  geom_ribbon(aes(ymin = LCL67, ymax = UCL67), fill = "#44AA99", alpha = 0.3) +  # confidence ribbon
-  geom_line(colour = "#44AA99", size = 1.5) + # or colour = ifelse(significant, "dodgerblue", "grey")
-  scale_x_continuous(axisLabels[1], n.breaks=4, limits = c(0,25)) +
-  scale_y_continuous(n.breaks = 4, limits=c(-1.5,1.5), labels = scales::number_format(accuracy = 1))+
-  geom_point(data = obs, mapping = aes(x = Mean_Veg_Height_50_m, y = 1), color = "gray40", alpha=0.5) + # observed points
-  geom_point(data = random, mapping = aes(x = Mean_Veg_Height_50_m, y = 0), color = "gray40", alpha=0.5) + # random points
-  theme(axis.title.x = element_text(size = 8), 
-        axis.title.y = element_text(size = 8),
-        axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank(),
-        panel.border = element_blank(),
-        panel.background = element_blank())
-
-sd_veg_plot_mbo <- ggplot(data= Sd_Veg_Height_pred.df.MBO, aes(x=uPredictions,y=Presence)) +
-  geom_ribbon(aes(ymin = LCL67, ymax = UCL67), fill = "#44AA99", alpha = 0.3) +
-  geom_line(colour = "#44AA99", size = 1.5) + # or colour = ifelse(significant, "dodgerblue", "grey")
-  scale_x_continuous(axisLabels[2], n.breaks=4, limits = c(0,13)) +
-  scale_y_continuous(n.breaks = 4, limits=c(-1.5,1.5), labels = scales::number_format(accuracy = 1))+
-  geom_point(data = obs, mapping = aes(x = Sd_Veg_Height_50_m, y = 1), color = "gray40", alpha=0.5) + # observed points
-  geom_point(data = random, mapping = aes(x = Sd_Veg_Height_50_m, y = 0), color = "gray40", alpha=0.5) + # random points
-  theme(axis.title.x = element_text(size = 8), 
-        axis.title.y = element_text(size = 8),
-        axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank(),
-        panel.border = element_blank(),
-        panel.background = element_blank())
-
-feeder_plot_mbo <- ggplot(data= Feeders_pred.df.MBO, aes(x=uPredictions,y=Presence)) +
-  geom_ribbon(aes(ymin = LCL67, ymax = UCL67), fill = "#44AA99", alpha = 0.3) +
-  geom_line(colour = "#44AA99", size = 1.5) + # or colour = ifelse(significant, "dodgerblue", "grey")
-  scale_x_continuous(axisLabels[3], n.breaks=4, limits = c(0,700)) +
-  scale_y_continuous(n.breaks = 4, limits=c(-1.5,1.5), labels = scales::number_format(accuracy = 1))+
-  geom_point(data = obs, mapping = aes(x = Dist_to_Nearest_Feeder_m, y = 1), color = "gray40", alpha=0.5) + # observed points
-  geom_point(data = random, mapping = aes(x = Dist_to_Nearest_Feeder_m, y = 0), color = "gray40", alpha=0.5) + # random points
-  theme(axis.title.x = element_text(size = 8), 
-        axis.title.y = element_text(size = 8),
-        axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank(),
-        panel.border = element_blank(),
-        panel.background = element_blank())
-
-library(patchwork)
-
-# Assigning plots tag manually before plotting together.
-
-mean_veg_plot_mbo <- mean_veg_plot_mbo + ggtitle("A)")
-sd_veg_plot_mbo <- sd_veg_plot_mbo + ggtitle("B)")
-feeder_plot_mbo <- feeder_plot_mbo + ggtitle("C)")
-
-# Then combining the 3 plots into one with a title.
-
-prediction_plots_mbo <- wrap_elements(mean_veg_plot_mbo) + 
-  wrap_elements(sd_veg_plot_mbo) + 
-  wrap_elements(feeder_plot_mbo) +
-  plot_layout(ncol = 3, guides = "collect") +
-  plot_annotation(
-    title = "McGill Bird Observatory Prediction Plots",
-    theme = theme(
-      plot.title = element_text(hjust = 0, face = "bold"),
-      plot.margin = margin(5, 5, 5, 5)
+# Create the three panels belonging to one site.
+make_site_plots <- function(model, raw_data, scaled_data, variables,
+                            x_titles, panel_letters,
+                            line_colour, band_colour) {
+  
+  lapply(seq_along(variables), function(i) {
+    make_panel(
+      model, raw_data, scaled_data,
+      variable = variables[i],
+      x_title = x_titles[i],
+      panel_letter = panel_letters[i],
+      line_colour = line_colour,
+      band_colour = band_colour
     )
-  )
-
-## --- 4.2. Creating prediction plots for BDU --- ##
-
-# Creating databases to predict from for each variable.
-# Starting with the model for BDU: noca_human_BDU at 25 meters with the data from
-# noca_BDU_scaled.df
-
-pred.df.BDU <- data.frame(     
-  Mean_Veg_Height_25_m = rep(0, 500), 
-  Sd_Veg_Height_25_m = 0,
-  mean_Pop_Dens_25_m = 0,
-  Road_Length_25_m = 0,
-  Dist_to_Nearest_Feeder_m = 0,
-  Site = sample(noca_BDU_scaled.df$Site,500, replace = TRUE),
-  ID = sample(noca_BDU_scaled.df$ID,500, replace = TRUE)) # Adding replace = TRUE shouldn't
-                                                          # change results because we're not looking
-                                                          # at their effects.
-
-# We use 2.33 because it represents the 99% quantile on scaled variables. This is to deal with
-# outliers, anything above or below 2.33 will be ignored.
-
-# cut_min <- function(x){ifelse(min(x) < -2.33, -2.33, min(x))}
-# cut_max <- function(x){ifelse(max(x) > 2.33, 2.33, max(x))}
-
-# The uPredictions is what is used on the x axis for plotting (non-logged, non-scaled values).
-
-Mean_Veg_pred.df.BDU <- pred.df.BDU %>% mutate(
-  Mean_Veg_Height_25_m = seq(min(noca_BDU_scaled.df$Mean_Veg_Height_25_m), max(noca_BDU_scaled.df$Mean_Veg_Height_25_m), length.out=500),
-  uPredictions = (Mean_Veg_Height_25_m * sd(rsf_data_BDU$Mean_Veg_Height_25_m) + mean(rsf_data_BDU$Mean_Veg_Height_25_m)))
-
-Sd_Veg_Height_pred.df.BDU <- pred.df.BDU %>% mutate(
-  Sd_Veg_Height_25_m = seq(min(noca_BDU_scaled.df$Sd_Veg_Height_25_m), max(noca_BDU_scaled.df$Sd_Veg_Height_25_m), length.out=500),
-  uPredictions = (Sd_Veg_Height_25_m * sd(rsf_data_BDU$Sd_Veg_Height_25_m) + mean(rsf_data_BDU$Sd_Veg_Height_25_m)))
-
-mean_Pop_Dens_pred.df.BDU <- pred.df.BDU %>% mutate(
-  mean_Pop_Dens_25_m = seq(min(noca_BDU_scaled.df$mean_Pop_Dens_25_m), max(noca_BDU_scaled.df$mean_Pop_Dens_25_m), length.out=500),
-  uPredictions = (mean_Pop_Dens_25_m * sd(rsf_data_BDU$mean_Pop_Dens_25_m) + mean(rsf_data_BDU$mean_Pop_Dens_25_m)))
-
-Road_Length_pred.df.BDU <- pred.df.BDU %>% mutate(
-  Road_Length_25_m = seq(min(noca_BDU_scaled.df$Road_Length_25_m), max(noca_BDU_scaled.df$Road_Length_25_m), length.out=500),
-  uPredictions = (Road_Length_25_m * sd(rsf_data_BDU$Road_Length_25_m) + mean(rsf_data_BDU$Road_Length_25_m)))
-
-Feeders_pred.df.BDU <- pred.df.BDU %>% mutate(
-  Dist_to_Nearest_Feeder_m = seq(min(noca_BDU_scaled.df$Dist_to_Nearest_Feeder_m), max(noca_BDU_scaled.df$Dist_to_Nearest_Feeder_m), length.out=500),
-  uPredictions = (Dist_to_Nearest_Feeder_m * sd(rsf_data_BDU$Dist_to_Nearest_Feeder_m) + mean(rsf_data_BDU$Dist_to_Nearest_Feeder_m)))
-
-
-# Creating the prediction for Type (1 = Used, 0 = Random).
-
-Mean_Veg_pred2.df.BDU <-  predict(noca_human_BDU, newdata = Mean_Veg_pred.df.BDU, type="response", re.form = NA, se.fit = TRUE)
-
-Sd_Veg_Height_pred2.df.BDU <-  predict(noca_human_BDU, newdata = Sd_Veg_Height_pred.df.BDU, type="response", re.form = NA, se.fit = TRUE)
-
-mean_Pop_Dens_pred2.df.BDU <-  predict(noca_human_BDU, newdata = mean_Pop_Dens_pred.df.BDU, type="response", re.form = NA, se.fit = TRUE)
-
-Road_Length_pred2.df.BDU <-  predict(noca_human_BDU, newdata = Road_Length_pred.df.BDU, type="response", re.form = NA, se.fit = TRUE)
-
-Feeders_pred2.df.BDU <-  predict(noca_human_BDU, newdata = Feeders_pred.df.BDU, type="response", re.form = NA, se.fit = TRUE)
-
-# Adding in both the prediction (fit) and the SE.
-
-Mean_Veg_pred.df.BDU$Presence <- Mean_Veg_pred2.df.BDU$fit
-Sd_Veg_Height_pred.df.BDU$Presence <- Sd_Veg_Height_pred2.df.BDU$fit
-mean_Pop_Dens_pred.df.BDU$Presence <- mean_Pop_Dens_pred2.df.BDU$fit
-Road_Length_pred.df.BDU$Presence <- Road_Length_pred2.df.BDU$fit
-Feeders_pred.df.BDU$Presence <- Feeders_pred2.df.BDU$fit
-
-Mean_Veg_pred.df.BDU$SE <- Mean_Veg_pred2.df.BDU$se.fit
-Sd_Veg_Height_pred.df.BDU$SE <- Sd_Veg_Height_pred2.df.BDU$se.fit
-mean_Pop_Dens_pred.df.BDU$SE <- mean_Pop_Dens_pred2.df.BDU$se.fit
-Road_Length_pred.df.BDU$SE <- Road_Length_pred2.df.BDU$se.fit
-Feeders_pred.df.BDU$SE <- Feeders_pred2.df.BDU$se.fit
-
-# Using the SE to calculate the 95% CI from the geom_ribbon of the ggplot.
-Mean_Veg_pred.df.BDU <- Mean_Veg_pred.df.BDU %>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-Sd_Veg_Height_pred.df.BDU <- Sd_Veg_Height_pred.df.BDU %>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-mean_Pop_Dens_pred.df.BDU <- mean_Pop_Dens_pred.df.BDU %>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-Road_Length_pred.df.BDU <- Road_Length_pred.df.BDU %>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-Feeders_pred.df.BDU <- Feeders_pred.df.BDU %>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-# Using the SE to calculate the 67% CI from the geom_ribbon of the ggplot.
-Mean_Veg_pred.df.BDU <- Mean_Veg_pred.df.BDU %>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-Sd_Veg_Height_pred.df.BDU <- Sd_Veg_Height_pred.df.BDU %>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-mean_Pop_Dens_pred.df.BDU <- mean_Pop_Dens_pred.df.BDU %>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-Road_Length_pred.df.BDU <- Road_Length_pred.df.BDU %>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-Feeders_pred.df.BDU <- Feeders_pred.df.BDU %>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-# Plotting parameter effects of the human model at 25 meters for BDU.
-
-summod<- summary(noca_human_BDU)
-
-signifVariables <- rownames(summod$coefficients)[summod$coefficients[,4]<0.05]
-
-dataList <- list(mean_Pop_Dens_pred.df.BDU,  Road_Length_pred.df.BDU, Feeders_pred.df.BDU) # only signif variables
-
-Variables <- c("Mean Population Density", "Mean Road Length", "Distance to Nearest Feeder")
-
-axisLabels <- c("Mean Population Density (people per km2)", "Mean Road Length (m)", "Distance to Nearest Feeder (m)")
-
-plotList <- list()
-
-for(i in 1:length(dataList)){
-  significant <- any(grepl(Variables[i], signifVariables))
-  dat <- dataList[[i]]
-  plotList[[i]] <- ggplot(data=dat, aes(x=uPredictions,y=Presence)) +
-    geom_ribbon(data=dat, aes(x=uPredictions, ymin = LCL67, ymax = UCL67), 
-                color = NA, fill = ifelse(significant, "#DDCC77", "#DDCC77"), alpha = 0.3) + 
-    geom_line(colour = "white", size = 1.5)  + 
-    scale_x_continuous(axisLabels[i]) +
-    # scale_y_continuous(limits=c(0,1)) +
-    theme(axis.title.x = element_text(size = 8), 
-          axis.title.y = element_text(size = 8),
-          axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-          axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-          panel.grid.major = element_blank(),
-          panel.grid.minor = element_blank(),
-          panel.border = element_blank(),
-          panel.background = element_blank())
-}
-plot_grid(plotlist=plotList, ncol=3, labels=c("D)", "E)", "F)"))
-
-
-### with observed points
-library(ggpubr)
-
-# Create 1 big dataframe using all the observation tables.
-obs <- bind_rows(obs.2223, obs.2324, obs.2425)
-random <- bind_rows(random.2223, random.2324, random.2425)
-
-mean_pop_dens_plot_bdu <- ggplot(data= mean_Pop_Dens_pred.df.BDU, aes(x=uPredictions,y=Presence)) +
-  geom_ribbon(aes(ymin = LCL67, ymax = UCL67), fill = "#DDCC77", alpha = 0.3) +
-  geom_line(colour = "#DDCC77", size = 1.5) + # or colour = ifelse(significant, "dodgerblue", "grey")
-  scale_x_continuous(axisLabels[1], n.breaks=4, limits = c(0,1250)) +
-  scale_y_continuous(n.breaks = 4, limits=c(-1.2,1.2), labels = scales::number_format(accuracy = 1))+
-  geom_point(data = obs, mapping = aes(x = mean_Pop_Dens_25_m, y = 1), color = "gray40", alpha=0.5) + # observed points
-  geom_point(data = random, mapping = aes(x = mean_Pop_Dens_25_m, y = 0), color = "gray40", alpha=0.5) + # random points
-  theme(axis.title.x = element_text(size = 8), 
-        axis.title.y = element_text(size = 8),
-        axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank(),
-        panel.border = element_blank(),
-        panel.background = element_blank())
-
-mean_road_plot_bdu <- ggplot(data= Road_Length_pred.df.BDU, aes(x=uPredictions,y=Presence)) +
-  geom_ribbon(aes(ymin = LCL67, ymax = UCL67), fill = "#DDCC77", alpha = 0.3) +
-  geom_line(colour = "#DDCC77", size = 1.5) + # or colour = ifelse(significant, "dodgerblue", "grey")
-  scale_x_continuous(axisLabels[2], n.breaks=4, limits = c(0,800)) +
-  scale_y_continuous(n.breaks = 4, limits=c(-1,2.5), labels = scales::number_format(accuracy = 1))+
-  geom_point(data = obs, mapping = aes(x = Road_Length_25_m, y = 1), color = "gray40", alpha=0.5) + # observed points
-  geom_point(data = random, mapping = aes(x = Road_Length_25_m, y = 0), color = "gray40", alpha=0.5) + # random points
-  theme(axis.title.x = element_text(size = 8), 
-        axis.title.y = element_text(size = 8),
-        axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank(),
-        panel.border = element_blank(),
-        panel.background = element_blank())
-
-feeder_plot_bdu <- ggplot(data= Feeders_pred.df.BDU, aes(x=uPredictions,y=Presence)) +
-  geom_ribbon(aes(ymin = LCL67, ymax = UCL67), fill = "#DDCC77", alpha = 0.3) +
-  geom_line(colour = "#DDCC77", size = 1.5) + # or colour = ifelse(significant, "dodgerblue", "grey")
-  scale_x_continuous(axisLabels[3], n.breaks=4, limits = c(0,700)) +
-  scale_y_continuous(n.breaks = 4, limits=c(-2,2), labels = scales::number_format(accuracy = 1))+
-  geom_point(data = obs, mapping = aes(x = Dist_to_Nearest_Feeder_m, y = 1), color = "gray40", alpha=0.5) + # observed points
-  geom_point(data = random, mapping = aes(x = Dist_to_Nearest_Feeder_m, y = 0), color = "gray40", alpha=0.5) + # random points
-  theme(axis.title.x = element_text(size = 8), 
-        axis.title.y = element_text(size = 8),
-        axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank(),
-        panel.border = element_blank(),
-        panel.background = element_blank())
-
-library(patchwork)
-
-# Assigning plots tag manually before plotting together.
-
-mean_pop_dens_plot_bdu <- mean_pop_dens_plot_bdu + ggtitle("D)")
-mean_road_plot_bdu <- mean_road_plot_bdu + ggtitle("E)")
-feeder_plot_bdu <- feeder_plot_bdu + ggtitle("F)")
-
-# Then combining the 3 plots into one with a title.
-
-prediction_plots_bdu <- wrap_elements(mean_pop_dens_plot_bdu) + 
-  wrap_elements(mean_road_plot_bdu) + 
-  wrap_elements(feeder_plot_bdu) +
-  plot_layout(ncol = 3, guides = "collect") +
-  plot_annotation(
-    title = "Town of Baie d'Urfé Prediction Plots",
-    theme = theme(
-      plot.title = element_text(hjust = 0, face = "bold"),
-      plot.margin = margin(5, 5, 5, 5)
-    )
-  )
-
-## --- 4.3. Creating prediction plots for CON --- ##
-
-# Creating databases to predict from for each variable.
-# Starting with the model for CON: noca_CON_full_25 with the data from noca_CON_scaled.df
-
-pred.df.CON <- data.frame(     
-  Mean_Veg_Height_25_m = rep(0, 500), 
-  Sd_Veg_Height_25_m = 0,
-  mean_Pop_Dens_25_m = 0,
-  Road_Length_25_m = 0,
-  Dist_to_Nearest_Feeder_m = 0,
-  Site = sample(noca_BDU_scaled.df$Site,500, replace = TRUE),
-  ID = sample(noca_BDU_scaled.df$ID,500, replace = TRUE)) # Adding replace = TRUE shouldn't
-# change results because we're not looking
-# at their effects.
-
-# We use 2.33 because it represents the 99% quantile on scaled variables. This is to deal with
-# outliers, anything above or below 2.33 will be ignored.
-
-# cut_min <- function(x){ifelse(min(x) < -2.33, -2.33, min(x))}
-# cut_max <- function(x){ifelse(max(x) > 2.33, 2.33, max(x))}
-
-# The uPredictions is what is used on the x axis for plotting (non-logged, non-scaled values).
-
-Mean_Veg_pred.df.CON <- pred.df.CON %>% mutate(
-  Mean_Veg_Height_25_m = seq(min(noca_CON_scaled.df$Mean_Veg_Height_25_m), max(noca_CON_scaled.df$Mean_Veg_Height_25_m), length.out=500),
-  uPredictions = (Mean_Veg_Height_25_m * sd(rsf_data_CON$Mean_Veg_Height_25_m) + mean(rsf_data_CON$Mean_Veg_Height_25_m)))
-
-Sd_Veg_Height_pred.df.CON <- pred.df.CON %>% mutate(
-  Sd_Veg_Height_25_m = seq(min(noca_CON_scaled.df$Sd_Veg_Height_25_m), max(noca_CON_scaled.df$Sd_Veg_Height_25_m), length.out=500),
-  uPredictions = (Sd_Veg_Height_25_m * sd(rsf_data_CON$Sd_Veg_Height_25_m) + mean(rsf_data_CON$Sd_Veg_Height_25_m)))
-
-mean_Pop_Dens_pred.df.CON <- pred.df.CON %>% mutate(
-  mean_Pop_Dens_25_m = seq(min(noca_CON_scaled.df$mean_Pop_Dens_25_m), max(noca_CON_scaled.df$mean_Pop_Dens_25_m), length.out=500),
-  uPredictions = (mean_Pop_Dens_25_m * sd(rsf_data_CON$mean_Pop_Dens_25_m) + mean(rsf_data_CON$mean_Pop_Dens_25_m)))
-
-Road_Length_pred.df.CON <- pred.df.CON %>% mutate(
-  Road_Length_25_m = seq(min(noca_CON_scaled.df$Road_Length_25_m), max(noca_CON_scaled.df$Road_Length_25_m), length.out=500),
-  uPredictions = (Road_Length_25_m * sd(rsf_data_CON$Road_Length_25_m) + mean(rsf_data_CON$Road_Length_25_m)))
-
-Feeders_pred.df.CON <- pred.df.CON %>% mutate(
-  Dist_to_Nearest_Feeder_m = seq(min(noca_CON_scaled.df$Dist_to_Nearest_Feeder_m), max(noca_CON_scaled.df$Dist_to_Nearest_Feeder_m), length.out=500),
-  uPredictions = (Dist_to_Nearest_Feeder_m * sd(rsf_data_CON$Dist_to_Nearest_Feeder_m) + mean(rsf_data_CON$Dist_to_Nearest_Feeder_m)))
-
-
-# Creating the prediction for Type (1 = Used, 0 = Random).
-
-Mean_Veg_pred2.df.CON <-  predict(noca_CON_full_25, newdata = Mean_Veg_pred.df.CON, type="response", re.form = NA, se.fit = TRUE)
-
-Sd_Veg_Height_pred2.df.CON <-  predict(noca_CON_full_25, newdata = Sd_Veg_Height_pred.df.CON, type="response", re.form = NA, se.fit = TRUE)
-
-mean_Pop_Dens_pred2.df.CON <-  predict(noca_CON_full_25, newdata = mean_Pop_Dens_pred.df.CON, type="response", re.form = NA, se.fit = TRUE)
-
-Road_Length_pred2.df.CON <-  predict(noca_CON_full_25, newdata = Road_Length_pred.df.CON, type="response", re.form = NA, se.fit = TRUE)
-
-Feeders_pred2.df.CON <-  predict(noca_CON_full_25, newdata = Feeders_pred.df.CON, type="response", re.form = NA, se.fit = TRUE)
-
-# Adding in both the prediction (fit) and the SE.
-
-Mean_Veg_pred.df.CON$Presence <- Mean_Veg_pred2.df.CON$fit
-Sd_Veg_Height_pred.df.CON$Presence <- Sd_Veg_Height_pred2.df.CON$fit
-mean_Pop_Dens_pred.df.CON$Presence <- mean_Pop_Dens_pred2.df.CON$fit
-Road_Length_pred.df.CON$Presence <- Road_Length_pred2.df.CON$fit
-Feeders_pred.df.CON$Presence <- Feeders_pred2.df.CON$fit
-
-Mean_Veg_pred.df.CON$SE <- Mean_Veg_pred2.df.CON$se.fit
-Sd_Veg_Height_pred.df.CON$SE <- Sd_Veg_Height_pred2.df.CON$se.fit
-mean_Pop_Dens_pred.df.CON$SE <- mean_Pop_Dens_pred2.df.CON$se.fit
-Road_Length_pred.df.CON$SE <- Road_Length_pred2.df.CON$se.fit
-Feeders_pred.df.CON$SE <- Feeders_pred2.df.CON$se.fit
-
-# Using the SE to calculate the 95% CI from the geom_ribbon of the ggplot.
-Mean_Veg_pred.df.CON <- Mean_Veg_pred.df.CON%>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-Sd_Veg_Height_pred.df.CON <- Sd_Veg_Height_pred.df.CON%>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-mean_Pop_Dens_pred.df.CON <- mean_Pop_Dens_pred.df.CON%>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-Road_Length_pred.df.CON <- Road_Length_pred.df.CON%>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-Feeders_pred.df.CON <- Feeders_pred.df.CON%>% mutate(
-  LCL95= Presence - 1.96 * SE, 
-  UCL95= Presence + 1.96 * SE)
-
-# Using the SE to calculate the 67% CI from the geom_ribbon of the ggplot.
-Mean_Veg_pred.df.CON <- Mean_Veg_pred.df.CON%>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-Sd_Veg_Height_pred.df.CON <- Sd_Veg_Height_pred.df.CON%>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-mean_Pop_Dens_pred.df.CON <- mean_Pop_Dens_pred.df.CON%>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-Road_Length_pred.df.CON <- Road_Length_pred.df.CON%>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-Feeders_pred.df.CON <- Feeders_pred.df.CON%>% mutate(
-  LCL67= Presence - 1.00 * SE, 
-  UCL67= Presence + 1.00 * SE)
-
-# Plotting parameter effects of the full model at 25 meters for CON.
-summod<- summary(noca_CON_full_25)
-
-signifVariables <- rownames(summod$coefficients)[summod$coefficients[,4]<0.05]
-
-dataList <- list(Sd_Veg_Height_pred.df.CON,  Road_Length_pred.df.CON, Feeders_pred.df.CON) # only signif variables
-
-Variables <- c("Sd Vegetation Height", "Mean Road Length", "Distance to Nearest Feeder")
-
-axisLabels <- c("Standard Deviation of Vegetation Height", "Mean Road Length (m)", "Distance to Nearest Feeder (m)")
-
-plotList <- list()
-
-for(i in 1:length(dataList)){
-  significant <- any(grepl(Variables[i], signifVariables))
-  dat <- dataList[[i]]
-  plotList[[i]] <- ggplot(data=dat, aes(x=uPredictions,y=Presence)) +
-    geom_ribbon(data=dat, aes(x=uPredictions, ymin = LCL67, ymax = UCL67), 
-                color = NA, fill = ifelse(significant, "#ed6859", "#ed9c93"), alpha = 0.3) + 
-    geom_line(colour = "white", size = 1.5)  + 
-    scale_x_continuous(axisLabels[i]) +
-    # scale_y_continuous(limits=c(0,1)) +
-    theme(axis.title.x = element_text(size = 8), 
-          axis.title.y = element_text(size = 8),
-          axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-          axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-          panel.grid.major = element_blank(),
-          panel.grid.minor = element_blank(),
-          panel.border = element_blank(),
-          panel.background = element_blank())
+  })
 }
 
-plot_grid(plotlist=plotList, ncol=3, labels=c("G)", "H)", "I)"))
+# Peri-urban: Full model at 50 m.
+mbo_plots <- make_site_plots(
+  model = noca_MBO_full_50,
+  raw_data = rsf_data_MBO,
+  scaled_data = noca_MBO_scaled.df,
+  variables = c(
+    "Mean_Veg_Height_50_m",
+    "Sd_Veg_Height_50_m",
+    "Dist_to_Nearest_Feeder_m"
+  ),
+  x_titles = c(
+    "Mean vegetation height (m)",
+    "Standard deviation of mean vegetation height",
+    "Distance to nearest feeder (m)"
+  ),
+  panel_letters = LETTERS[1:3],
+  line_colour = "#B8A645",
+  band_colour = "#EDE8CA"
+)
 
+# Suburban: Human model at 25 m.
+bdu_plots <- make_site_plots(
+  model = noca_human_BDU,
+  raw_data = rsf_data_BDU,
+  scaled_data = noca_BDU_scaled.df,
+  variables = c(
+    "mean_Pop_Dens_25_m",
+    "Road_Length_25_m",
+    "Dist_to_Nearest_Feeder_m"
+  ),
+  x_titles = c(
+    "Mean population density (person/km²)",
+    "Mean road length (m)",
+    "Distance to nearest feeder (m)"
+  ),
+  panel_letters = LETTERS[4:6],
+  line_colour = "#D86670",
+  band_colour = "#F4D0D2"
+)
 
-### with observed points
-library(ggpubr)
+# Urban: Full model at 25 m.
+con_plots <- make_site_plots(
+  model = noca_CON_full_25,
+  raw_data = rsf_data_CON,
+  scaled_data = noca_CON_scaled.df,
+  variables = c(
+    "Sd_Veg_Height_25_m",
+    "Road_Length_25_m",
+    "Dist_to_Nearest_Feeder_m"
+  ),
+  x_titles = c(
+    "Standard deviation of mean vegetation height",
+    "Mean road length (m)",
+    "Distance to nearest feeder (m)"
+  ),
+  panel_letters = LETTERS[7:9],
+  line_colour = "#903B65",
+  band_colour = "#DFC3D2"
+)
 
-# Create 1 big dataframe using all the observation tables.
-obs <- bind_rows(obs.2223, obs.2324, obs.2425)
-random <- bind_rows(random.2223, random.2324, random.2425)
+# Arrange the nine panels with a heading above each site.
+plot_rows <- list(mbo_plots, bdu_plots, con_plots)
 
-sd_veg_plot_con <- ggplot(data= Sd_Veg_Height_pred.df.CON, aes(x=uPredictions,y=Presence)) +
-  geom_ribbon(aes(ymin = LCL67, ymax = UCL67), fill = "#ed9c93", alpha = 0.3) +
-  geom_line(colour = "#ed6859", size = 1.5) + # or colour = ifelse(significant, "dodgerblue", "grey")
-  scale_x_continuous(axisLabels[2], n.breaks= 4, limits = c(0,12)) +
-  scale_y_continuous(n.breaks = 4, limits=c(-2,2.5), labels = scales::number_format(accuracy = 1))+
-  geom_point(data = obs, mapping = aes(x = Sd_Veg_Height_50_m, y = 1), color = "gray40", alpha=0.5) + # observed points
-  geom_point(data = random, mapping = aes(x = Sd_Veg_Height_50_m, y = 0), color = "gray40", alpha=0.5) + # random points
-  theme(axis.title.x = element_text(size = 8), 
-        axis.title.y = element_text(size = 8),
-        axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank(),
-        panel.border = element_blank(),
-        panel.background = element_blank())
+row_titles <- c(
+  "Peri-urban site prediction plots",
+  "Suburban site prediction plots",
+  "Urban site prediction plots"
+)
 
-mean_road_plot_con <- ggplot(data= Road_Length_pred.df.CON, aes(x=uPredictions,y=Presence)) +
-  geom_ribbon(aes(ymin = LCL67, ymax = UCL67), fill = "#ed9c93", alpha = 0.3) +
-  geom_line(colour = "#ed6859", size = 1.5) + # or colour = ifelse(significant, "dodgerblue", "grey")
-  scale_x_continuous(axisLabels[2], n.breaks=4, limits = c(0,900)) +
-  scale_y_continuous(n.breaks = 4, limits=c(-0.5,2), labels = scales::number_format(accuracy = 1))+
-  geom_point(data = obs, mapping = aes(x = Road_Length_25_m, y = 1), color = "gray40", alpha=0.5) + # observed points
-  geom_point(data = random, mapping = aes(x = Road_Length_25_m, y = 0), color = "gray40", alpha=0.5) + # random points
-  theme(axis.title.x = element_text(size = 8), 
-        axis.title.y = element_text(size = 8),
-        axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank(),
-        panel.border = element_blank(),
-        panel.background = element_blank())
-
-feeder_plot_con <- ggplot(data= Feeders_pred.df.CON, aes(x=uPredictions,y=Presence)) +
-  geom_ribbon(aes(ymin = LCL67, ymax = UCL67), fill = "#ed9c93", alpha = 0.3) +
-  geom_line(colour = "#ed6859", size = 1.5) + # or colour = ifelse(significant, "dodgerblue", "grey")
-  scale_x_continuous(axisLabels[3], n.breaks=4, limits = c(0,400)) +
-  scale_y_continuous(n.breaks = 4, limits=c(-1,2), labels = scales::number_format(accuracy = 1))+
-  geom_point(data = obs, mapping = aes(x = Dist_to_Nearest_Feeder_m, y = 1), color = "gray40", alpha=0.5) + # observed points
-  geom_point(data = random, mapping = aes(x = Dist_to_Nearest_Feeder_m, y = 0), color = "gray40", alpha=0.5) + # random points
-  theme(axis.title.x = element_text(size = 8), 
-        axis.title.y = element_text(size = 8),
-        axis.line.x = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        axis.line.y = element_line(size = 0.5, linetype = "solid", colour = "black"),
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank(),
-        panel.border = element_blank(),
-        panel.background = element_blank())
-
-library(patchwork)
-
-# Assigning plots tag manually before plotting together.
-
-sd_veg_plot_con <- sd_veg_plot_con + ggtitle("G)")
-mean_road_plot_con <- mean_road_plot_con + ggtitle("H)")
-feeder_plot_con <- feeder_plot_con + ggtitle("I)")
-
-# Then combining the 3 plots into one with a title.
-
-prediction_plots_con <- wrap_elements(sd_veg_plot_con) + 
-  wrap_elements(mean_road_plot_con) + 
-  wrap_elements(feeder_plot_con) +
-  plot_layout(ncol = 3, guides = "collect") +
-  plot_annotation(
-    title = "Concordia University Loyola Campus Prediction Plots",
-    theme = theme(
-      plot.title = element_text(hjust = 0, face = "bold"),
-      plot.margin = margin(5, 5, 5, 5)
-    )
+draw_nine_plots <- function() {
+  
+  grid.newpage()
+  
+  page_layout <- grid.layout(
+    nrow = 6,
+    ncol = 3,
+    heights = unit(c(0.33, 3, 0.33, 3, 0.33, 3), "null")
   )
+  
+  pushViewport(viewport(layout = page_layout))
+  
+  for (row in 1:3) {
+    
+    pushViewport(viewport(
+      layout.pos.row = row * 2 - 1,
+      layout.pos.col = 1:3
+    ))
+    
+    grid.text(
+      row_titles[row],
+      x = 0.016,
+      y = 0.45,
+      just = "left",
+      gp = gpar(
+        fontfamily = "Arial",
+        fontsize = 16,
+        fontface = "bold",
+        col = "#151515"
+      )
+    )
+    
+    popViewport()
+    
+    for (column in 1:3) {
+      print(
+        plot_rows[[row]][[column]],
+        newpage = FALSE,
+        vp = viewport(
+          layout.pos.row = row * 2,
+          layout.pos.col = column
+        )
+      )
+    }
+  }
+  
+  popViewport()
+}
 
-# Merging all the prediction plots into 1 figure.
+# Save at the same dimensions and resolution as the supplied figure.
+agg_png(
+  "nine_prediction_plots.png",
+  width = 12,
+  height = 12,
+  units = "in",
+  res = 300,
+  background = "white"
+)
 
-all_prediction_plots <- wrap_elements(prediction_plots_mbo) + wrap_elements(prediction_plots_bdu) + 
-  wrap_elements(prediction_plots_con) + 
-  plot_layout(ncol = 1, guides = "collect")
-all_prediction_plots
+draw_nine_plots()
+dev.off()
 
-#ggsave("~/Library/CloudStorage/OneDrive-McGillUniversity/Urban-NOCA-MTL/05_figures/combined_all_prediction_plots.png",
-#       plot = all_prediction_plots,
-#       bg = "transparent",
-#       width = 12, height = 12, dpi = 300)
-
+# Also display the figure in RStudio.
+draw_nine_plots()

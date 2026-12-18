@@ -213,6 +213,13 @@ noca_2425 <- noca_2425 %>%
 noca_2425 <- noca_2425 %>%
   mutate(Lat = if_else(ID == "627" & Date == as.Date("2025-01-07"), 45.42892, Lat))
 
+# NOCA 641: reassign two BDU points (Site 4) to MBO (Site 2).
+noca_2425 <- noca_2425 %>%
+  mutate(Site = case_when(
+    ID == "641" & Site == 4 ~ 2,
+    TRUE ~ Site
+  ))
+
 # After discussion with Kyle & Barbara, we decided that the birds with points in both MBO and BDU
 # will have the points assigned to both locations independently of the release site.
 # All BDU points will be assigned to MBO site 1.
